@@ -11,9 +11,10 @@ from pydantic import BaseModel, Field
 
 from langgraph.graph import StateGraph, START, END
 from langgraph.types import Send
+from langgraph.checkpoint.memory import MemorySaver
+from langsmith import traceable
 
-from langgraph_groq import ChatGroq
-from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_groq import ChatGroq
 from langchain_core.messages import SystemMessage, HumanMessage
 from dotenv import load_dotenv
 
@@ -139,6 +140,7 @@ If needs_research=true:
 - For open_book weekly roundup, include queries reflecting last 7 days.
 """
 
+@traceable(name="Router Node")
 def router_node(state: State) -> dict:
     decider = llm.with_structured_output(RouterDecision)
     decision = decider.invoke(
@@ -210,6 +212,7 @@ Rules:
 - Deduplicate by URL.
 """
 
+@traceable(name="Research Node")
 def research_node(state: State) -> dict:
     queries = (state.get("queries") or [])[:5]
     raw: List[dict] = []
@@ -268,6 +271,7 @@ Grounding:
 Output must match Plan schema.
 """
 
+@traceable(name="Orchestrator Node")
 def orchestrator_node(state: State) -> dict:
     planner = llm.with_structured_output(Plan)
     mode = state.get("mode", "closed_book")
@@ -341,6 +345,7 @@ Code:
 - If requires_code==true, include at least one minimal snippet.
 """
 
+@traceable(name="Worker Node")
 def worker_node(payload: dict) -> dict:
     task = Task(**payload["task"])
     plan = Plan(**payload["plan"])
@@ -385,6 +390,7 @@ def worker_node(payload: dict) -> dict:
 # 8) ReducerWithImages (subgraph)
 #    merge_content -> decide_images -> generate_and_place_images
 # ============================================================
+@traceable(name="Merge Content Node")
 def merge_content(state: State) -> dict:
     plan = state["plan"]
     if plan is None:
@@ -407,6 +413,7 @@ Rules:
 Return strictly GlobalImagePlan.
 """
 
+@traceable(name="Decide Images Node")
 def decide_images(state: State) -> dict:
     if not GENERATE_IMAGES:
         return {
@@ -494,6 +501,7 @@ def _safe_slug(title: str) -> str:
     return s or "blog"
 
 
+@traceable(name="Generate and Place Images Node")
 def generate_and_place_images(state: State) -> dict:
     plan = state["plan"]
     assert plan is not None
@@ -567,5 +575,6 @@ g.add_conditional_edges("orchestrator", fanout, ["worker"])
 g.add_edge("worker", "reducer")
 g.add_edge("reducer", END)
 
-app = g.compile()
+memory = MemorySaver()
+app = g.compile(checkpointer=memory, interrupt_before=["worker"])
 app
