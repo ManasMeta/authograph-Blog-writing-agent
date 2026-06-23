@@ -35,6 +35,11 @@ Create or edit your `.env` file in the root directory and add the following keys
 ```env
 GROQ_API_KEY=gsk_your_groq_api_key_here
 TAVILY_API_KEY=tvly-your_tavily_api_key_here
+
+# Optional: LangSmith Tracing
+LANGCHAIN_TRACING_V2=true
+LANGCHAIN_API_KEY=lsv2_your_langsmith_api_key_here
+LANGCHAIN_PROJECT=authograph-Blog-writing-agent
 ```
 
 ---
