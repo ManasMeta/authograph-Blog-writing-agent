@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blog Writer Agent — Technical Content Studio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+    <!-- Marked.js for markdown rendering -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <span class="logo-icon">✍️</span>
+                    <span class="logo-text">Blog Writer</span>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <h3 class="sidebar-title">🚀 New Session</h3>
+                <div class="form-group">
+                    <label for="topic-input">Topic / Prompt</label>
+                    <textarea id="topic-input" rows="4" placeholder="e.g. Building a FastAPI Application with PostgreSQL and Docker"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="as-of-input">As-of Date</label>
+                    <input type="date" id="as-of-input">
+                </div>
+                <div class="form-group checkbox-group" style="display: flex; align-items: center; gap: 8px; margin-bottom: 16px;">
+                    <input type="checkbox" id="generate-images-input">
+                    <label for="generate-images-input" style="margin-bottom: 0; font-size: 0.9rem;">Generate Diagrams</label>
+                </div>
+                <button id="btn-generate" class="btn btn-primary btn-block">
+                    <span id="btn-generate-text">✨ Generate Blog</span>
+                    <span id="btn-generate-spinner" class="spinner hidden"></span>
+                </button>
+            </div>
+
+            <div class="sidebar-section border-top">
+                <h3 class="sidebar-title">📚 Past Blogs Archive</h3>
+                <div id="past-blogs-list" class="past-blogs-list">
+                    <div class="loading-placeholder">Loading past blogs...</div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Hero Banner -->
+            <div class="hero-banner">
+                <div class="hero-text">
+                    <div class="hero-title-row">
+                        <h1 class="hero-title">Blog Writer Agent Studio</h1>
+                        <span id="status-pill" class="status-pill status-idle">Idle</span>
+                    </div>
+                    <p class="hero-subtitle">
+                        Agentic technical article generation engine powered by <strong>LangGraph</strong> — with multi-query web research, interactive plan section editing, and parallel drafting.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Metrics Summary Row -->
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-label">Router Mode</div>
+                    <div id="metric-mode" class="metric-value">—</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Web Evidence</div>
+                    <div id="metric-evidence" class="metric-value">0 Sources</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Planned Sections</div>
+                    <div id="metric-sections" class="metric-value">0 Sections</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Draft Length</div>
+                    <div id="metric-words" class="metric-value">Pending</div>
+                </div>
+            </div>
+
+            <!-- HITL Human-in-the-Loop Callout Banner -->
+            <div id="hitl-banner" class="hitl-banner hidden">
+                <div class="hitl-content">
+                    <div class="hitl-title">⏸️ Human-in-the-Loop Approval Required</div>
+                    <p class="hitl-text">
+                        The agent has generated an article outline plan. Review and edit the metadata and section tasks in the <strong>🧩 Plan & Outline</strong> tab below, then click <strong>Approve & Write Blog</strong> to resume drafting.
+                    </p>
+                </div>
+                <div class="hitl-actions">
+                    <button id="btn-approve" class="btn btn-success">✅ Approve & Write Blog</button>
+                    <button id="btn-regenerate" class="btn btn-secondary">🔄 Regenerate Plan</button>
+                </div>
+            </div>
+
+            <!-- Dashboard Navigation Tabs -->
+            <div class="tabs-header">
+                <button class="tab-btn active" data-tab="tab-plan">🧩 Plan & Outline</button>
+                <button class="tab-btn" data-tab="tab-evidence">🔎 Evidence (<span id="evidence-badge-count">0</span>)</button>
+                <button class="tab-btn" data-tab="tab-preview">📝 Markdown Preview</button>
+                <button class="tab-btn" data-tab="tab-images">🖼️ Diagrams</button>
+                <button class="tab-btn" data-tab="tab-logs">🧾 Logs</button>
+            </div>
+
+            <!-- Tab Contents -->
+            <div class="tab-body">
+                <!-- 🧩 Plan & Outline Tab -->
+                <div id="tab-plan" class="tab-pane active">
+                    <div id="plan-empty-state" class="empty-state">
+                        <div class="empty-icon">🧩</div>
+                        <h3>No Active Plan</h3>
+                        <p>Enter a topic in the sidebar and click <strong>Generate Blog</strong> to formulate an outline plan.</p>
+                    </div>
+
+                    <div id="plan-content" class="plan-wrapper hidden">
+                        <!-- Metadata Edit Section -->
+                        <div class="panel-card margin-bottom">
+                            <h3 class="panel-title">📌 Article Metadata & Settings</h3>
+                            <div class="form-row">
+                                <div class="form-col">
+                                    <label for="edit-title">Article Title</label>
+                                    <input type="text" id="edit-title">
+                                </div>
+                                <div class="form-col">
+                                    <label for="edit-audience">Target Audience</label>
+                                    <input type="text" id="edit-audience">
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-col">
+                                    <label for="edit-tone">Article Tone</label>
+                                    <input type="text" id="edit-tone">
+                                </div>
+                                <div class="form-col">
+                                    <label for="edit-kind">Article Type</label>
+                                    <select id="edit-kind">
+                                        <option value="explainer">explainer</option>
+                                        <option value="tutorial">tutorial</option>
+                                        <option value="news_roundup">news_roundup</option>
+                                        <option value="comparison">comparison</option>
+                                        <option value="system_design">system_design</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Section Tasks Outline Editor -->
+                        <div class="panel-card">
+                            <div class="panel-header-row">
+                                <h3 class="panel-title">📋 Planned Section Breakdown</h3>
+                                <button id="btn-add-section" class="btn btn-sm btn-outline">+ Add Section</button>
+                            </div>
+                            <div class="table-container">
+                                <table class="custom-table">
+                                    <thead>
+                                        <tr>
+                                            <th style="width: 50px;">ID</th>
+                                            <th>Section Title</th>
+                                            <th style="width: 130px;">Target Words</th>
+                                            <th style="width: 100px;">Code?</th>
+                                            <th style="width: 100px;">Research?</th>
+                                            <th style="width: 100px;">Citations?</th>
+                                            <th style="width: 60px;">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tasks-table-body">
+                                        <!-- Dynamically generated rows -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 🔎 Evidence Tab -->
+                <div id="tab-evidence" class="tab-pane">
+                    <div id="evidence-empty-state" class="empty-state">
+                        <div class="empty-icon">🔎</div>
+                        <h3>No Evidence Gathered</h3>
+                        <p>No external research sources retrieved (evergreen closed-book topic or research disabled).</p>
+                    </div>
+                    <div id="evidence-list" class="evidence-grid hidden">
+                        <!-- Evidence cards injected here -->
+                    </div>
+                </div>
+
+                <!-- 📝 Markdown Preview Tab -->
+                <div id="tab-preview" class="tab-pane">
+                    <div id="preview-empty-state" class="empty-state">
+                        <div class="empty-icon">📝</div>
+                        <h3>Draft Not Compiled Yet</h3>
+                        <p>Approve the plan outline to begin worker section drafting.</p>
+                    </div>
+
+                    <div id="preview-content" class="preview-wrapper hidden">
+                        <div class="preview-toolbar">
+                            <div id="article-stats" class="article-stats">
+                                📊 <strong>0 words</strong> | ⏱️ <strong>~0 min read</strong>
+                            </div>
+                            <div class="preview-actions">
+                                <button id="btn-copy-md" class="btn btn-sm btn-outline">📋 Copy MD</button>
+                                <button id="btn-download-md" class="btn btn-sm btn-primary">⬇️ Download MD</button>
+                                <button id="btn-download-zip" class="btn btn-sm btn-success">📦 Download ZIP Bundle</button>
+                            </div>
+                        </div>
+                        <div id="markdown-output" class="markdown-output markdown-body">
+                            <!-- Rendered Markdown HTML -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 🖼️ Diagrams Tab -->
+                <div id="tab-images" class="tab-pane">
+                    <div id="images-empty-state" class="empty-state">
+                        <div class="empty-icon">🖼️</div>
+                        <h3>No Visual Diagrams</h3>
+                        <p>No image specs or visual diagrams generated for this article.</p>
+                    </div>
+                    <div id="images-content" class="images-wrapper hidden">
+                        <div class="images-toolbar">
+                            <button id="btn-download-images" class="btn btn-sm btn-primary">⬇️ Download Diagrams (.zip)</button>
+                        </div>
+                        <div id="images-grid" class="images-grid">
+                            <!-- Image cards injected here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 🧾 Logs Tab -->
+                <div id="tab-logs" class="tab-pane">
+                    <div class="panel-card full-height">
+                        <h3 class="panel-title">🧾 Event Execution Terminal</h3>
+                        <pre id="logs-terminal" class="terminal-view">Awaiting events...</pre>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>

@@ -7,4 +7,5 @@ tavily-python
 python-dotenv
 google-genai
 pandas
-streamlit
+fastapi
+uvicorn

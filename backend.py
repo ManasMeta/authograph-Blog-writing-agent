@@ -20,8 +20,6 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-# Global configuration flag to toggle Gemini image generation
-GENERATE_IMAGES = False
 
 # ============================================================
 # Blog Writer (Router → (Research?) → Orchestrator → Workers → ReducerWithImages)
@@ -108,6 +106,7 @@ class State(TypedDict):
     sections: Annotated[List[tuple[int, str]], operator.add]  # (task_id, section_md)
 
     # reducer/image
+    generate_images: bool
     merged_md: str
     md_with_placeholders: str
     image_specs: List[dict]
@@ -415,7 +414,8 @@ Return strictly GlobalImagePlan.
 
 @traceable(name="Decide Images Node")
 def decide_images(state: State) -> dict:
-    if not GENERATE_IMAGES:
+    should_generate = state.get("generate_images", False)
+    if not should_generate:
         return {
             "md_with_placeholders": state["merged_md"],
             "image_specs": [],
