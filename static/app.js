@@ -150,6 +150,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         setGeneratingState(true);
         if (pollInterval) clearInterval(pollInterval);
+        editTitle.dataset.initialized = ""; // Reset plan initialization
 
         try {
             const res = await fetch("/api/generate", {
@@ -231,15 +232,15 @@ document.addEventListener("DOMContentLoaded", () => {
             planContent.classList.remove("hidden");
 
             // Avoid overwriting input fields while user is typing if already populated
-            if (!editTitle.dataset.initialized || data.is_paused) {
+            if (!editTitle.dataset.initialized) {
                 editTitle.value = data.plan.blog_title || "";
                 editAudience.value = data.plan.audience || "";
                 editTone.value = data.plan.tone || "";
                 editKind.value = data.plan.blog_kind || "explainer";
+                
+                renderTasksTable(data.plan.tasks || []);
                 editTitle.dataset.initialized = "true";
             }
-
-            renderTasksTable(data.plan.tasks || []);
         }
 
         // 5. Evidence Tab
@@ -384,6 +385,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             hitlBanner.classList.add("hidden");
             setGeneratingState(true);
+            editTitle.dataset.initialized = ""; // Reset plan initialization
 
             if (pollInterval) clearInterval(pollInterval);
             pollInterval = setInterval(pollState, 1500);
