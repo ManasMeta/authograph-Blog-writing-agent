@@ -12,7 +12,19 @@ An agentic technical blog writing system powered by **LangGraph**, **FastAPI**, 
 * **Human-in-the-Loop (HITL) approval**: Automatically pauses execution after the planning phase. Click **[Approve & Write Blog]** to resume, or **[Regenerate Plan]** to rebuild.
 * **Map-Reduce Parallel Drafting**: Spawns concurrent worker nodes for each planned section to draft markdown details using LLM prompting.
 * **Client-Side Markdown Preview**: Rendered with syntax highlighting, statistics (~words, reading time), and downloadable `.md` or `.zip` archives.
+* **Dynamic Image & Diagram Generation**: Opt-in to diagram generation directly from the UI. The graph uses Google's Gemini API to create custom visual aids mapped to specific placeholders within the drafted article.
 * **Past Blog Archive**: Sidebar gallery allows loading and reviewing previously generated markdown drafts directly in the Web UI.
+
+---
+
+## 🧰 Tech Stack
+
+* **Backend & API**: FastAPI, Python
+* **AI Orchestration**: LangGraph, LangChain
+* **Language Models**: Groq (Llama-3.3-70b-versatile) for text generation and routing
+* **Image Generation**: Google GenAI (Gemini-2.5-Flash) for Markdown diagrams
+* **Web Search / RAG**: Tavily Search API
+* **Frontend UI**: Vanilla HTML5, CSS3 (Glassmorphic Dark Theme), and JavaScript (ES6)
 
 ---
 
@@ -35,6 +47,7 @@ Create or edit your `.env` file in the root directory and add your API keys:
 ```env
 GROQ_API_KEY=gsk_your_groq_api_key_here
 TAVILY_API_KEY=tvly-your_tavily_api_key_here
+GOOGLE_API_KEY=AIzaSy_your_google_api_key_here # Required if you use the 'Generate Diagrams' UI option
 
 # Optional: LangSmith Tracing
 LANGCHAIN_TRACING_V2=true
